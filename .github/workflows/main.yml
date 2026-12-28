@@ -11,7 +11,7 @@ jobs:
 
     steps:  
       - name: Revisar el codigo
-        uses: action/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Desplegar al servidor en EC2
         uses: easingthemes/ssh-deploy@main
