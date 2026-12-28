@@ -57,7 +57,7 @@
         .description {
             color: #cbd5e1;
             line-height: 1.8;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
 
         .status {
@@ -67,7 +67,14 @@
             border: 1px solid #22c55e;
             padding: 10px 22px;
             border-radius: 30px;
-            margin-bottom: 35px;
+            margin-bottom: 25px;
+        }
+
+        .datetime {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 30px;
+            line-height: 1.8;
         }
 
         .pipeline {
@@ -103,6 +110,52 @@
             font-size: 25px;
         }
 
+        .instance {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .instance h2 {
+            font-size: 23px;
+        }
+
+        .metadata-status {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .info-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 18px;
+            text-align: left;
+        }
+
+        .info-card span {
+            display: block;
+            color: #94a3b8;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .info-card strong {
+            font-size: 15px;
+            color: #f8fafc;
+            overflow-wrap: anywhere;
+        }
+
         footer {
             border-top: 1px solid #334155;
             padding-top: 25px;
@@ -128,11 +181,20 @@
             .arrow {
                 transform: rotate(90deg);
             }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 30px 20px;
+            }
         }
     </style>
 </head>
 
 <body>
+
     <main class="container">
 
         <p class="university">
@@ -151,6 +213,11 @@
 
         <div class="status">
             ● Aplicación web disponible
+        </div>
+
+        <div class="datetime">
+            <p>Fecha: <strong id="fecha-actual"></strong></p>
+            <p>Hora de Ecuador: <strong id="hora-actual"></strong></p>
         </div>
 
         <section class="pipeline">
@@ -176,12 +243,143 @@
 
         </section>
 
+        <section class="instance">
+
+            <h2>Información de la instancia EC2</h2>
+
+            <p class="metadata-status" id="metadata-status">
+                Consultando información del servidor...
+            </p>
+
+            <div class="info-grid">
+
+                <div class="info-card">
+                    <span>🖥️ Hostname</span>
+                    <strong id="hostname">No disponible</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>🆔 ID de instancia</span>
+                    <strong id="instance_id">No disponible</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>🌐 IP pública</span>
+                    <strong id="public_ip">No disponible</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>🔒 IP privada</span>
+                    <strong id="private_ip">No disponible</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>⚙️ Tipo de instancia</span>
+                    <strong id="instance_type">No disponible</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>📍 Región AWS</span>
+                    <strong id="region">No disponible</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>📅 Fecha de consulta de EC2</span>
+                    <strong id="fecha">No disponible</strong>
+                </div>
+
+                <div class="info-card">
+                    <span>📦 Versión de la aplicación</span>
+                    <strong>2.0.0</strong>
+                </div>
+
+            </div>
+
+        </section>
+
         <footer>
             <p>Ingeniería en Tecnologías de la Información</p>
-            <p>Omar Moscoso | 2026</p>
-            <p class="version">Versión 1.0.0</p>
+            <p>Integración de Sistemas y Aplicaciones</p>
+            <p>Omar Moscoso | UTN | 2026</p>
+            <p class="version">Versión 2.0.0</p>
         </footer>
 
     </main>
+
+    <script>
+
+        function actualizarFechaHora() {
+            const ahora = new Date();
+
+            document.getElementById('fecha-actual').textContent =
+                ahora.toLocaleDateString('es-EC', {
+                    timeZone: 'America/Guayaquil',
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric'
+                });
+
+            document.getElementById('hora-actual').textContent =
+                ahora.toLocaleTimeString('es-EC', {
+                    timeZone: 'America/Guayaquil',
+                    hour12: false
+                });
+        }
+
+        async function cargarInformacionEC2() {
+
+            const estado = document.getElementById('metadata-status');
+
+            try {
+                const respuesta = await fetch(
+                    './instance-info.json',
+                    { cache: 'no-store' }
+                );
+
+                if (!respuesta.ok) {
+                    throw new Error('Archivo no disponible');
+                }
+
+                const datos = await respuesta.json();
+
+                const campos = [
+                    'hostname',
+                    'instance_id',
+                    'public_ip',
+                    'private_ip',
+                    'instance_type',
+                    'region',
+                    'fecha'
+                ];
+
+                campos.forEach(campo => {
+                    document.getElementById(campo).textContent =
+                        datos[campo] || 'No disponible';
+                });
+
+                if (datos.instance_id) {
+                    estado.textContent =
+                        '● Información de EC2 disponible';
+
+                    estado.style.color = '#4ade80';
+                } else {
+                    throw new Error('Instancia no identificada');
+                }
+
+            } catch (error) {
+                estado.textContent =
+                    '● Información de EC2 no disponible';
+
+                estado.style.color = '#fbbf24';
+            }
+        }
+
+        actualizarFechaHora();
+        setInterval(actualizarFechaHora, 1000);
+
+        cargarInformacionEC2();
+
+    </script>
+
 </body>
 </html>
